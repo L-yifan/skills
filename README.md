@@ -118,6 +118,7 @@ npx skills add https://github.com/mattpocock/skills --skill setup-matt-pocock-sk
 | implement | 核心流程：基于规格或 Tickets，使用 TDD 实现并完成验证与代码审查 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill implement` |
 | tdd | 核心依赖：通过面向公开接口的纵向红—绿—重构循环，以测试驱动功能实现或缺陷修复 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill tdd` |
 | code-review | 核心依赖：从代码规范与规格符合度两个维度审查固定起点之后的变更 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill code-review` |
+| pr | 规范 Pull Request 正文结构：最小直观摘要（图表/调用树/Diff）、前后证据对比与合并风险评估（单/双向门与影响范围） | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill pr` |
 | codebase-design | 使用深模块、简洁接口与清晰接缝等原则设计可测试、易演进的代码结构 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill codebase-design` |
 | triage | 对原始 Issue 与外部 PR 进行分类、验证和信息补全，并整理为 Agent 可执行简报 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill triage` |
 | wayfinder | 核心入口（大型工作）：将规模大、路径尚不清晰的工作规划为可逐项解决的决策路线图 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill wayfinder` |
@@ -230,7 +231,7 @@ npx skills find [query]
 
 ## 版本信息
 
-- **更新日期**: 2026-09-19
+- **更新日期**: 2026-10-08
 
 ## License
 
