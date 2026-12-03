@@ -100,6 +100,7 @@ npx skills add https://github.com/mattpocock/skills --skill setup-matt-pocock-sk
 | handoff | 将当前对话压缩为交接文档以供其他 Agent 接续工作 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill handoff` |
 | improve-codebase-architecture | 扫描代码库寻找架构深化机会，生成可视化 HTML 报告并引导重构 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill improve-codebase-architecture` |
 | research | 针对高信任第一方资料源（官方文档、源码、API）进行技术调查并输出带引用的分析文档 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill research` |
+| deep-research | 编排并行子代理对复杂主题进行多角度深度调研，核验一手信源并合成带引用的研究报告 | [google-gemini/demolab](https://github.com/google-gemini/demolab) | `npx skills add google-gemini/demolab --skill deep-research` |
 | teach | 引导并帮助用户在当前工作区学习一个新技能或概念（支持多会话状态保存） | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill teach` |
 | wizard | 生成交互式 Bash 向导，引导人完成配置、密钥设置、第三方后台操作或一次性迁移 | [mattpocock/skills](https://github.com/mattpocock/skills) | `npx skills add https://github.com/mattpocock/skills --skill wizard` |
 
@@ -109,6 +110,7 @@ npx skills add https://github.com/mattpocock/skills --skill setup-matt-pocock-sk
 | 技能名 | 描述 | 来源 | 安装命令 |
 |--------|------|------|----------|
 | interfaces（7 个前端界面技能） | 前端界面综合设计与审查：可访问性、布局、文案、排版、颜色、UI 精修 | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | `npx skills add jakubkrehel/skills` |
+| gemini-frontend-design | 面向特定简报设计与构建精致网站和 Web 应用，涵盖首屏形态、版式、色彩、排版、定制图像与动效 | [google-gemini/demolab](https://github.com/google-gemini/demolab) | `npx skills add google-gemini/demolab --skill gemini-frontend-design` |
 
 ## 图像生成与多媒体
 
