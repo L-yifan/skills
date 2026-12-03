@@ -15,7 +15,7 @@
 | agent-md-improver | 审计、精简并优化 AGENTS.md 和 CLAUDE.md；先识别项目风险，保护兼容性、迁移、回滚、安全、数据完整性和发布约束 | `npx skills add https://github.com/L-yifan/skills --skill agent-md-improver` |
 | agent-automation-recommender | 基于代码库证据，以最小方案推荐 Claude Code、Antigravity、Codex 的 Agent 自动化扩展，并区分文档、测试/CI、Hooks、Skills、MCP、子代理与插件 | `npx skills add https://github.com/L-yifan/skills --skill agent-automation-recommender` |
 | storage-analyzer | macOS / Windows 只读存储分析助手（自动识别系统），扫描整机磁盘占用生成三级分类（可自动清理/需人工判断/谨慎清理）与处置方案，产出交互式 HTML 报告并支持本地服务审查与一键清理 | `npx skills add https://github.com/L-yifan/skills --skill storage-analyzer` |
-| ascend-vllm-tuning | 昇腾 NPU（vLLM-Ascend）BF16 LLM 与多模态模型适配、推理服务、性能剖析与调优通用方法论（含先探测再决策、算子剖析与双层门禁验收） | `npx skills add https://github.com/L-yifan/skills --skill ascend-vllm-tuning` |
+| ascend-vllm-tuning | 设备与服务器无关的昇腾 NPU（vLLM-Ascend）推理适配与调优方法论（渐进式 6 卡路由：环境/S1 瘦身、VLM 对齐与解码、NPUGraph/Decode/通信、CANN/AiCPU 排雷、Ascend C 微架构与 L2 补丁、实测 Roofline 与三层验证） | `npx skills add https://github.com/L-yifan/skills --skill ascend-vllm-tuning` |
 | ascend-container-ssh | 面向 Windows 宿主的远程昇腾 NPU / Linux 计算容器单连接持久 SSH 复用、免转义脚本/文件同步与共享宿主机噪声门控指南 | `npx skills add https://github.com/L-yifan/skills --skill ascend-container-ssh` |
 | learn | 从当前会话中提炼可复用的经验教训并固化为持久化规则、技能或指令（仅允许用户手动调用） | `npx skills add https://github.com/L-yifan/skills --skill learn` |
 
