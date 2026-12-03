@@ -131,7 +131,6 @@ npx skills add https://github.com/mattpocock/skills --skill setup-matt-pocock-sk
 | 技能名 | 描述 | 来源 | 安装命令 |
 |--------|------|------|----------|
 | find-skills | Skills 搜索与发现 | [vercel-labs/skills](https://github.com/vercel-labs/skills) | `npx skills add https://github.com/vercel-labs/skills --skill find-skills` |
-| search-first | 编码前检索现有工具、依赖、技能与开源实现，再决定采用、扩展或自行构建 | [affaan-m/ecc · search-first](https://github.com/affaan-m/ecc/tree/main/skills/search-first) | `npx skills add https://github.com/affaan-m/ecc --skill search-first` |
 | github-repo-search | 根据需求检索、筛选并比较 GitHub 开源项目，输出结构化推荐清单 | [yunshu0909/yunshu_skillshub · github-repo-search](https://github.com/yunshu0909/yunshu_skillshub/tree/master/coding/github-repo-search) | `npx skills add https://github.com/yunshu0909/yunshu_skillshub --skill github-repo-search` |
 | open-code-review | AI 代码审查工具（Git diff 行级审查、无集成成本、内置安全规则） | [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | `npx skills add https://github.com/alibaba/open-code-review --skill open-code-review` |
 
