@@ -133,6 +133,7 @@ npx skills add https://github.com/mattpocock/skills --skill setup-matt-pocock-sk
 | find-skills | Skills 搜索与发现 | [vercel-labs/skills](https://github.com/vercel-labs/skills) | `npx skills add https://github.com/vercel-labs/skills --skill find-skills` |
 | github-repo-search | 根据需求检索、筛选并比较 GitHub 开源项目，输出结构化推荐清单 | [yunshu0909/yunshu_skillshub · github-repo-search](https://github.com/yunshu0909/yunshu_skillshub/tree/master/coding/github-repo-search) | `npx skills add https://github.com/yunshu0909/yunshu_skillshub --skill github-repo-search` |
 | open-code-review | AI 代码审查工具（Git diff 行级审查、无集成成本、内置安全规则） | [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | `npx skills add https://github.com/alibaba/open-code-review --skill open-code-review` |
+| beautify-github-readme | 重新设计 GitHub README 主页或生成项目原生纯 SVG、混合 SVG/PNG/WebP 及可选 GIF 视觉资产（支持全 README 改版、纯资产生成与只读审计） | [oil-oil/beautify-github-readme](https://github.com/oil-oil/beautify-github-readme) | `npx skills add oil-oil/beautify-github-readme` |
 
 ## 技能管理
 
@@ -192,7 +193,7 @@ npx skills find [query]
 
 ## 版本信息
 
-- **更新日期**: 2026-12-03
+- **更新日期**: 2026-12-04
 
 ## License
 
