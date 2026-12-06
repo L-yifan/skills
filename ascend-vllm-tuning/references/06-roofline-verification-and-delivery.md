@@ -43,7 +43,7 @@ print(f"GEMM_peak={gemm_tfs:.1f} TF/s, STREAM_bw={stream_gbs:.1f} GB/s, Ridge={r
    - **长上下文场景**：验证真实长输入（如大海捞针）关键信息精确召回与贪心解码一致性。
 
 ## 4. 迭代日志与负样本防复踩（`WORK_LOG.md`）
-每轮优化在 `WORK_LOG.md` 记录一条结构化日志，并显式维护 **Rejected Dead Ends（已否决路径）**，避免长程迭代在已知无效或硬件不支持的路径上重复试错：
+单独使用本技能时，每轮优化在 `WORK_LOG.md` 记录一条结构化日志，并显式维护 **Rejected Dead Ends（已否决路径）**（若与 `inference-opt` 协同运行，则统一写入 `04_memory/results.csv`、`EXPERIMENT_LOG.md` 与 `DEAD_ENDS.md`，不再维护双份台账）：
 ```markdown
 - **Round N | 假设**: <单变量改动>
   - **指标**: S1=<ms> | S2=<tok/s> | Peak HBM=<GiB> | SOL%=<%>
