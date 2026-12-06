@@ -16,7 +16,7 @@
 | agent-automation-recommender | 基于代码库证据，以最小方案推荐 Claude Code、Antigravity、Codex 的 Agent 自动化扩展，并区分文档、测试/CI、Hooks、Skills、MCP、子代理与插件 | `npx skills add https://github.com/L-yifan/skills --skill agent-automation-recommender` |
 | storage-analyzer | macOS / Windows 只读存储分析助手（自动识别系统），扫描整机磁盘占用生成三级分类（可自动清理/需人工判断/谨慎清理）与处置方案，产出交互式 HTML 报告并支持本地服务审查与一键清理 | `npx skills add https://github.com/L-yifan/skills --skill storage-analyzer` |
 | ascend-vllm-tuning | 设备与服务器无关的昇腾 NPU（vLLM-Ascend）推理适配与调优方法论（渐进式 6 卡路由：环境/S1 瘦身、VLM 对齐与解码、NPUGraph/Decode/通信、CANN/AiCPU 排雷、Ascend C 微架构与 L2 补丁、实测 Roofline 与三层验证；可独立使用或与 `inference-opt` 松耦合协同） | `npx skills add https://github.com/L-yifan/skills --skill ascend-vllm-tuning` |
-| inference-opt | 硬件与框架无关的推理优化与自定义算子元工作流（支持完整实验工厂与已有仓库单点双模式，含 Roofline SoL 物理标尺、Day-1 动态噪声校准、L1–L4 杠杆锁定、Clean-Room 红队破局、通用/低语料算子手册与 6 道反作弊裁判审计） | `npx skills add https://github.com/L-yifan/skills --skill inference-opt` |
+| inference-opt | 硬件与框架无关的推理优化与自定义算子工作流（支持 Campaign 与 Standalone 双模式，含实测 Roofline SoL、Day-1 动态分阶段门槛、L1 反向消融与 L2/L4 系统手术、低语料算子门控、Red-Team/Auditor 双 Clean-Room 隔离、渐进式反作弊探针与 FREEZE 封板交付） | `npx skills add https://github.com/L-yifan/skills --skill inference-opt` |
 | ascend-container-ssh | 面向 Windows 宿主的远程昇腾 NPU / Linux 计算容器单连接持久 SSH 复用、免转义脚本/文件同步与共享宿主机噪声门控指南 | `npx skills add https://github.com/L-yifan/skills --skill ascend-container-ssh` |
 | learn | 从当前会话中提炼可复用的经验教训并固化为持久化规则、技能或指令（仅允许用户手动调用） | `npx skills add https://github.com/L-yifan/skills --skill learn` |
 
@@ -194,7 +194,7 @@ npx skills find [query]
 
 ## 版本信息
 
-- **更新日期**: 2026-12-06
+- **更新日期**: 2026-12-07
 
 ## License
 

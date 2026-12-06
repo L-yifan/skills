@@ -1,147 +1,81 @@
-# Workspace Blueprint and Agent Architecture
+# Workspace Blueprint and Clean-Room Templates
 
-Reference for Branch 1 (Bootstrap the Workspace) of `inference-opt`. Place the workspace on persistent container storage and manage it with Git where `champion` always points to the latest audited submission.
+Reference for **Campaign mode** of `inference-opt`. Place the workspace on persistent storage and manage it with Git where `champion` always points to the latest audited submission.
 
-## Directory Layout and Permissions
+## Lean Directory Layout (~6 Core Live Files)
 
 ```text
 /workspace/opt-repo/
-├── AGENTS.md                    # Root constitution and router (<100 lines)
-├── CLAUDE.md -> AGENTS.md       # Symlink if using Claude Code
-├── .agents/skills/              # Repo-local role skills if needed
-│
-├── 00_immutable/                # [Read-only referee: chmod a-w + baseline git tag / PreToolUse hook]
-│   ├── AGENTS.md                # Local read-only boundary & human-unlock protocol
-│   ├── CONTRACT.md              # Scoring marginal weights, accuracy gates, calibrated noise_floor, legal edit scope
-│   ├── HW_SPEC.md               # Chip, empirical HBM BW, peak FLOPs, UB/SRAM, alignment, SDK version, Roofline SoL
-│   └── harness/
-│       ├── run_exp.sh           # Clean -> verify integrity -> start -> eval -> digest -> stop -> update STATE
-│       ├── eval_fast.py         # Gate-1 fast filter (short warm-up, hard accuracy subset, core speed check)
-│       ├── eval_full.py         # Gate-2 full accuracy + multi-scenario latency/throughput + repeated runs
-│       ├── check_submit.py      # End-to-end compliance and submission validator
-│       └── prof_digest.py       # Condense raw profiler CSV/trace into a <=10-line bottleneck table
-│
-├── 01_grounding/                # [Read-only reference] Anti-hallucination anchors
-│   ├── API_CHEATSHEET.md        # Real signatures extracted from local SDK headers
-│   ├── WORKLOAD_PROFILE.md      # Input/output length stats, prefix reuse rate, concurrency, custom-head share
-│   └── ref_snippets/            # Minimal compiling kernels/plugins verified on this container
-│
-├── 02_submission/               # [Primary writable area] Clean submission payload
-│   ├── AGENTS.md                # Patch hygiene and build commands
-│   ├── start.sh                 # Service launch script
-│   ├── patches/                 # Decoupled patches against inference engine or model code
-│   └── custom_ops/              # Custom kernels and build scripts
-│
-├── 03_experiments/              # [Append-only snapshots] One folder per EXP-NNN
-│   └── EXP-000_baseline/
-│       ├── DIAGNOSIS.md         # 4-line plain-language time breakdown + Top-3 physical gaps
-│       ├── PROPOSAL.md          # <=6-line approved proposal card (includes ladder_level)
-│       ├── diff.patch           # Exact git diff against champion
-│       ├── metrics.json         # Structured accuracy, latency, throughput, variance, startup time
-│       ├── prof_summary.md      # Condensed trace/pipe digest
-│       ├── AUDIT.md             # Clean-room auditor verdict and file/log evidence
-│       └── server.log           # Truncated key runtime logs
-│
-└── 04_memory/                   # [External state] Single source of truth across clean-room restarts
-    ├── AGENTS.md                # Logging schemas
-    ├── STATE.json               # Machine-updated live dashboard and watchdog flags
-    ├── results.csv              # Script-appended experiment table
-    ├── EXPERIMENT_LOG.md        # Causal narrative ledger (directly reusable as final report)
-    ├── DEAD_ENDS.md             # Falsified hypotheses and performance regressions with root causes
-    └── PITFALLS.md              # Verified container, compiler, driver, and framework quirks
+├── AGENTS.md                 # Single root constitution (<50 lines)
+├── CLAUDE.md -> AGENTS.md    # Symlink if using Claude Code
+├── .gitignore                # Ignore 03_experiments/ and 04_memory/ live outputs (preserve branch-revert history)
+├── 00_immutable/             # [Read-only referee: chmod a-w + referee-v1 tag / SHA-256 + PreToolUse hook]
+│   ├── CONTRACT.md           # Scoring weights, legal edit scope, startup/soak bounds, empirical Roofline, workload profile
+│   └── harness/              # run_exp.sh, eval.py (--tier fast|full --mode soak|perturb), check_submit.py, prof_digest.py
+├── 01_grounding/             # [Optional, created on demand for L3/low-corpus] API_CHEATSHEET.md, ref_snippets/
+├── 02_submission/            # [Writable] start.sh, patches/ (clean diffs or non-invasive overlays), custom_ops/
+├── 03_experiments/EXP-NNN/   # [Append-only, gitignored] CARD.md (Diag+Proposal+L3 Gate+Audit), diff.patch, metrics.json, prof_summary.md
+└── 04_memory/                # [External state, gitignored] STATE.json, results.csv, LEDGER.md
 ```
 
-## Layered `AGENTS.md` Templates
-
-Keep root `AGENTS.md` concise so always-loaded context stays lean; push directory-specific conventions into local `AGENTS.md` files.
-
-### Root `AGENTS.md`
+## Single Root `AGENTS.md` Template
 
 ```markdown
 # AGENTS.md
 
-## Session Boot Order
-1. Read `04_memory/STATE.json` to get current champion metrics, locked levels, and watchdog flags.
-2. Load only the files listed under your assigned role in the Route Table.
-
-## Hard Rules
-- Keep `00_immutable/` read-only; pause and ask the human if a harness defect appears.
-- Isolate edits on `exp/EXP-NNN` inside `02_submission/`; merge to `champion` only after clean-room audit.
-- Execute custom paths unconditionally; fail loudly on unsupported inputs.
-- Respect `locked_levels` in `04_memory/STATE.json`.
-
-## Route Table
-- Diagnose: `00_immutable/HW_SPEC.md`, latest `prof_summary.md`, `01_grounding/WORKLOAD_PROFILE.md` -> write `DIAGNOSIS.md`
-- Strategize: `00_immutable/CONTRACT.md`, latest `DIAGNOSIS.md`, `04_memory/results.csv`, `04_memory/DEAD_ENDS.md` -> write `PROPOSAL.md`
-- Implement: `01_grounding/API_CHEATSHEET.md`, `04_memory/PITFALLS.md`, `02_submission/AGENTS.md`
-- Audit: clean-room subagent/session with `git diff champion` and `03_experiments/EXP-NNN/` only -> write `AUDIT.md`
+1. Read `04_memory/STATE.json` before acting (`phase`, `champion`, `locked_levels`, `stagnation_alarm`).
+2. Keep `00_immutable/` read-only (`chmod a-w` + `referee-v1`/SHA-256 + `PreToolUse` hook covering `00_immutable/`, `results.csv`, `STATE.json`); pause and ask the human on harness defects.
+3. Isolate edits on `exp/EXP-NNN` inside `02_submission/` (`patches/` diffs or overlays, zero untracked `site-packages` edits).
+4. Honor `locked_levels` and `stagnation_alarm` (when `stagnation_alarm == true`, run only Red-Team / `--spike` until cleared).
+5. Zero silent `try/except` fallbacks; documented deterministic dispatch thresholds require verification across paths.
+6. Consult `00_immutable/CONTRACT.md`, `04_memory/LEDGER.md`, and `03_experiments/EXP-NNN/CARD.md` as single sources of truth.
 ```
 
-### Local `AGENTS.md` Notes
-
-- `00_immutable/AGENTS.md`: State that all files are read-only referee assets checked against an immutable git baseline tag (e.g., `referee-v1`) or external SHA-256 manifest before every run. Note that `chmod a-w` does not block `root` containers, so pair it with baseline integrity checks or a `PreToolUse` hook; escalate harness defects to the human, who unlocks (`chmod -R u+w`), patches, re-locks, and advances the baseline tag.
-- `02_submission/AGENTS.md`: State the exact build/launch commands and require engine modifications to live as clean reversible files in `patches/` rather than untracked edits in global `site-packages`.
-- `04_memory/AGENTS.md`: State that `results.csv` and `STATE.json` are written strictly by `run_exp.sh`; require every `DEAD_ENDS.md` entry to include experiment ID, change summary, measured symptom, and root-cause hypothesis.
-
-## `STATE.json` Schema and Watchdog Calibration
-
-Invoke `run_exp.sh --exp EXP-NNN --level L1|L2|L3|L4` (or let `run_exp.sh` parse `ladder_level` from `PROPOSAL.md`) so the harness updates `04_memory/STATE.json` deterministically at the end of every run:
+## Minimal `STATE.json` Schema & Watchdog Rules
 
 ```json
 {
+  "phase": "L1_SWEEP",
   "champion": {
     "exp_id": "EXP-000",
-    "branch": "champion",
-    "metrics": {"primary_latency_ms": 0.0, "primary_throughput": 0.0},
-    "sol_gap_ratio": 0.0,
-    "device_duty_cycle": 0.0
+    "metrics": {"primary_latency_ms": null, "primary_throughput": null},
+    "latency_tier": {"sol_gap_ratio": null, "device_duty_cycle": null},
+    "throughput_tier": {"sol_gap_ratio": null, "device_duty_cycle": null}
   },
   "calibration": {
-    "baseline_jitter_sigma_pct": 0.0,
-    "noise_floor_pct": 0.0,
-    "stagnation_run_limit": 3,
-    "l1_lock_stagnant_limit": 2,
-    "sol_gap_alarm_ratio": 2.0,
-    "duty_cycle_alarm_floor": 0.7
+    "baseline_jitter_sigma_pct": null,
+    "noise_floor_pct": null,
+    "structural_gain_floor_pct": null,
+    "stagnation_run_limit": null
   },
-  "guardrails": {
-    "l1_experiments_used": 0,
-    "l1_consecutive_stagnant": 0,
-    "locked_levels": [],
-    "consecutive_stagnant_runs": 0,
-    "stagnation_alarm": false
-  },
-  "next_required_action": "DIAGNOSE_AND_PROPOSE"
+  "guardrails": {"locked_levels": [], "consecutive_stagnant_runs": 0, "stagnation_alarm": false}
 }
 ```
 
-### Watchdog Rules
+- **Day-1 calibration**: Run `EXP-000` 3–5 times from cold start -> set `noise_floor_pct = max(2 * sigma, meaningful_score_step)`, workload-calibrated `structural_gain_floor_pct` (zero hardcoded universal %), and `stagnation_run_limit`.
+- **Phase transitions**: `L1_SWEEP` -> lock `L1` and set `phase: "STRUCTURAL"` after L1 sweep + vendor-default reverse ablation; human switches `phase: "ENDGAME"` (`L1` stays locked, floor drops to `noise_floor_pct`) or `phase: "FREEZE"` (disables `stagnation_alarm`).
+- **Watchdog**: Active in `STRUCTURAL` and `ENDGAME`. `run_exp.sh` increments `consecutive_stagnant_runs` whenever gain fails the active phase floor and flips `stagnation_alarm = true` at `stagnation_run_limit`. (`sol_gap_ratio` and `device_duty_cycle` per tier are mandatory reporting metrics, never hard-cutoff alarms.) Promotion or Red-Team approval clears `stagnation_alarm` and resets `consecutive_stagnant_runs = 0`.
 
-- **Day-1 calibration**: Run `EXP-000` 3–5 times from cold start, compute standard deviation `sigma`, and set `noise_floor_pct = max(2 * sigma, meaningful_score_step)`. Calibrate `sol_gap_alarm_ratio` and `duty_cycle_alarm_floor` in `calibration` to match the workload class (stricter for isolated operators, looser for full HTTP serving stacks).
-- **Automatic L1 lock**: Whenever `run_exp.sh` logs an `L1` experiment, increment `l1_experiments_used` and update `l1_consecutive_stagnant` (reset to 0 if gain > `noise_floor_pct`). Once `l1_consecutive_stagnant >= l1_lock_stagnant_limit` after the initial L1 sweep, `run_exp.sh` appends `"L1"` to `locked_levels` automatically.
-- **Stagnation alarm**: Set `stagnation_alarm = true` and `next_required_action = "TRIGGER_RED_TEAM_ESCALATION"` whenever `consecutive_stagnant_runs >= stagnation_run_limit` (gains inside `noise_floor_pct`), or when `"L1"` is in `locked_levels` while `sol_gap_ratio >= sol_gap_alarm_ratio` or `device_duty_cycle <= duty_cycle_alarm_floor`.
+## Compact `CARD.md` & `LEDGER.md` Schemas
 
-## Handoff Card Templates
+- **`03_experiments/EXP-NNN/CARD.md`**:
+  - **Diagnosis**: 4-line 100% wall-clock bill (core compute; idle/dispatch/sync bubbles; non-core HTTP/IPC/queueing/tokenization/pre-post/sampling/custom-heads; unattributed *dark time*) + Top-3 gaps (micro-op aggregated).
+  - **Proposal (<=6 lines)**: `ladder_level`, bottleneck ms, physical mechanism, expected gain (> active phase floor), falsification metric, optional minimal timeboxed *spike* (~30 min).
+  - **L3 Paper Gate** *(when custom kernel)* + **Audit Verdict** *(clean-room PASS/FAIL + evidence)*.
+- **`04_memory/LEDGER.md`** (3 sections, 1 line per entry):
+  - `## Promotions`: `EXP-ID | level | change | delta vs prior champion (S1/S2/SoL%) | causal mechanism`
+  - `## Dead Ends`: `EXP-ID | change | measured symptom | hardware/framework root cause`
+  - `## Vendor Pitfalls`: `SDK/env | minimal repro | symptom | root cause | workaround`
 
-Keep human-facing handoffs compact and jargon-free so non-specialists can steer decisions in seconds:
+## Two-Scalpel Clean-Room Dispatch Templates
 
-- **`DIAGNOSIS.md` (4-line plain-language wall-clock bill, summing to 100%)**:
-  1. Core device compute: `X ms (A%)`
-  2. Device idle / CPU dispatch / sync bubbles: `Y ms (B%)`
-  3. Pre/post-processing, tokenization, serialization: `Z ms (C%)`
-  4. Unattributed *dark time*: `W ms (D%)` — plus Top-3 physical gaps vs. Roofline *SoL*.
-- **`PROPOSAL.md` (<=6 lines per proposal card)**:
-  1. `ladder_level`: `L2 | L3 | L4` (never a locked level)
-  2. Empirical bottleneck: `[module/bubble/kernel]` = `X ms (Y%)`
-  3. Physical mechanism: exact wait eliminated or bytes/FLOPs cut -> target `X' ms`
-  4. Expected end-to-end gain: `>= Z%` (must exceed `noise_floor_pct`)
-  5. Falsification metric: intermediate metric (e.g., bubble %, HBM bytes) that triggers immediate revert if unchanged
-  6. 30-minute *spike* (if high risk): minimal mock/ablation experiment and expected gain-to-cost rationale
+Pass **file paths only**; zero parent narrative, prior tuning commentary, or solution hints:
 
-## Deterministic Harness Mechanics (`run_exp.sh`)
+- **Red-Team**: Pass `00_immutable/CONTRACT.md`, latest `03_experiments/EXP-*/CARD.md` (Diagnosis), `04_memory/LEDGER.md` (Dead Ends & Pitfalls), and optional Scout notes. Prompt: *"Propose only 3 paradigm-shifting L2–L4 architectures overturning current assumptions (framework surgery, boundary expansion, parallelism/algorithm). For each, state the biggest engineering obstacle and a minimal timeboxed spike (allowing temporary mock/module-disable headroom bounds), ranked by gain-to-cost."*
+- **Auditor**: Pass `03_experiments/EXP-NNN/diff.patch`, `03_experiments/EXP-NNN/` logs, and the audit checklist (`anti-cheat-audit.md` Sections 1–2). Prompt: *"Audit for silent fallbacks, dataset/shape overfitting, numerical fidelity & k3_kl parity, honest sync, graph/stream safety, active-phase gain reproducibility, and upstream-ready patch cleanliness. Record file/line or log evidence in `CARD.md` and issue PASS or FAIL."*
 
-1. **Pre-run hygiene and patch-tagged cache isolation**: Verify `00_immutable/` integrity against the immutable baseline git tag (`git diff --exit-code referee-v1 -- 00_immutable/`) or external read-only SHA-256 manifest, terminate lingering server/worker processes, and confirm zero residual device memory usage. Isolate AOT/JIT/graph cache directories per patch tag (e.g., `VLLM_CACHE_ROOT`, `TRITON_CACHE_DIR`, `ASCEND_CACHE_PATH`) so stale compiled artifacts never silently shadow in-memory runtime patches.
-2. **Before/after noise gating (shared hosts)**: Probe host latency and symmetric per-device health immediately before and after timed benchmarks; if shared-host jitter spikes, wait for recovery and re-measure instead of attributing noise to code changes.
-3. **Gate-1 fast filter**: Confirm clean cold startup, run a compact adversarial accuracy slice, run one core workload latency/throughput check after fixed warmup, and verify custom kernel/graph activation (with any A/B kill-switch locked ON). Halt immediately on regression or failure.
-4. **Gate-2 full verification**: Run only when Gate-1 clears `champion` beyond `noise_floor_pct`. Execute full accuracy datasets, all concurrency tiers with repeated median aggregation, and `check_submit.py`.
-5. **Atomic recording**: Write `03_experiments/EXP-NNN/` artifacts, append one row (including `ladder_level`) to `04_memory/results.csv`, recompute `04_memory/STATE.json`, and leave `champion` untouched until `AUDIT.md` clears.
+## Deterministic Harness Rules (`run_exp.sh`)
+
+1. **Mechanical gate & hygiene**: Verify `referee-v1`/SHA-256; abort if `--level` is in `locked_levels` or `stagnation_alarm == true` (unless `--spike` on throwaway `spike/*`); kill lingering processes, verify zero residual device memory, and isolate compiler/graph caches per patch tag.
+2. **Noise & tiered gates**: Probe host/device health before and after timed runs on shared hosts; Gate-1 filters fast (> `noise_floor_pct`), Gate-2 validates full accuracy + active phase floor (0%-gain stability fixes allowed in `FREEZE`).
+3. **Separate-pass profiling & `--spike`**: Run `prof_digest.py` in a dedicated un-timed pass so profiling never contaminates `metrics.json`. In `--spike` mode, skip `results.csv` and `champion` promotion; log verdict and delete the throwaway branch.

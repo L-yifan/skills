@@ -9,7 +9,7 @@
 
 ## 2. 多进程安全的 L2 运行时补丁
 - **惰性模块钩子**：`spawn`/`fork` 架构下，API 主进程切勿提前导入会触发 NPU 初始化的模块；L2 补丁通过 `sys.meta_path`（`MetaPathFinder`）惰性注入，仅在 Worker 真正加载目标模块时挂载，并用 `print(..., flush=True)` 确认激活。
-- **非侵入 Overlay 与权限回退**：对 `vllm_ascend` 的源码级修改优先输出至独立 `PYTHONPATH` overlay 目录保持容器 rootfs 洁净；非 root 容器对系统自定义算子目录无写权限时，在 `sitecustomize.py` 中捕获异常并自动回退至 `torch_npu` 原生算子。
+- **非侵入 Overlay 与权限处理**：对 `vllm_ascend` 的源码级修改优先输出至独立 `PYTHONPATH` overlay 目录保持容器 rootfs 洁净；非 root 容器对系统自定义算子目录无写权限时，优先将编译/加载路径重定向至可写数据盘；基准评测期严禁在 `sitecustomize.py` 中用 `try/except` 静默回退至 `torch_npu` 原生算子（须显式报错退出，仅在显式关闭评测开关的生产容灾模式下允许记日志降级）。
 
 ## 3. Ascend C 双构建路径与选型
 

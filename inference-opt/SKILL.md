@@ -1,75 +1,81 @@
 ---
 name: inference-opt
-description: Hardware-agnostic inference optimization and custom operator workflow. Use when bootstrapping a benchmark harness, diagnosing end-to-end latency or throughput bottlenecks, breaking tuning stagnation, writing custom or low-corpus operators, or auditing patches for reward hacking.
+description: Inference optimization and custom operator workflow across any hardware stack. Use when bootstrapping a benchmark harness and L1 sweep, diagnosing end-to-end serving bubbles or dark time, applying framework or L4 architecture surgery, breaking tuning stagnation, writing custom or low-corpus operators, auditing patches for reward hacking, or hardening reproducible submissions.
 ---
 
 # inference-opt
 
-Run inference and operator optimization as a **tight** empirical loop: ground in hardware physics, measure against a Roofline **Speed-of-Light (SoL)** ceiling, isolate roles across context boundaries, and verify every gain through an immutable **referee**.
+Run inference and operator optimization as a **tight** empirical loop: ground in hardware physics, measure against an empirical Roofline **Speed-of-Light (SoL)** ceiling, isolate roles only where bias hurts, and verify every gain through an immutable **referee**.
 
 ## Operating Modes & Companion Skills
 
-- **Factory mode** (competitions or multi-week tuning): Use the full `00_immutable/`–`04_memory/` workspace, `STATE.json` watchdog, and `exp/EXP-NNN` branches via [`references/workspace-blueprint.md`](references/workspace-blueprint.md).
-- **Standalone mode** (existing repo, single operator, or one-off audit): Keep the repo layout intact; apply the Core Invariants below and jump straight to the relevant branch and reference file.
-- **Companion skills (loose coupling)**: `inference-opt` owns the outer control loop, git branches, watchdog, and `04_memory/` ledger. On Ascend + vLLM tasks, when `ascend-vllm-tuning` is installed, consult its 6 domain tactic cards on demand (and `ascend-container-ssh` for Windows-to-remote-container SSH), keeping `inference-opt` as the single workflow/logging source of truth.
+- **Campaign mode** (competitions or multi-week tuning): Lean workspace (`00_immutable/`, `02_submission/`, `03_experiments/EXP-NNN/`, `04_memory/`) via [`references/workspace-blueprint.md`](references/workspace-blueprint.md).
+- **Standalone mode** (existing repo, single operator, one-off audit): Keep repo layout intact; apply Core Invariants with a git branch, read-only check command, and concise log; skip `FREEZE` packaging unless requested.
+- **Companion (Ascend + vLLM)**: If `ascend-vllm-tuning` is installed, load its 6 cards (`01`–`06`) on demand (mapping Parity Tier 1/2/3 to Gate-1 / Gate-2 / `FREEZE`); in Campaign mode `inference-opt` owns branches and `04_memory/LEDGER.md` (Standalone may use `WORK_LOG.md`).
 
 ## Core Invariants
 
-- **Calibrated thresholds**: Measure Day-1 baseline jitter (`sigma`) across repeated cold-start runs of `EXP-000` to set `noise_floor` and scoring-weighted promotion gates in `00_immutable/CONTRACT.md` and `04_memory/STATE.json`. Derive gates from measured variance and scoring weights rather than fixed universal percentages.
-- **Immutable referee**: Keep `00_immutable/` (evaluation scripts, accuracy gates, compliance checks, `HW_SPEC.md`) read-only and verified against a baseline git tag or external SHA-256 manifest (never rely on `chmod a-w` alone in `root` containers). If a harness defect surfaces, pause and request human approval before modifying any referee file.
-- **Physics over relative baseline (no premature convergence)**: Report every run by its Roofline *SoL* gap ratio, device duty cycle, and a 100% end-to-end millisecond breakdown (compute, device wait/bubbles, pre/post-processing, *dark time*). Never declare "near-optimal" or "limited headroom" while significant *dark time*, bubbles, or a large *SoL* gap remain; if progress stalls, state explicitly that the current ladder level is exhausted with `X` structural gap remaining and escalate.
-- **Top-bottleneck gate**: Aim every proposal at a Top-3 component in the end-to-end breakdown whose theoretical end-to-end gain exceeds `noise_floor`.
-- **Optimization ladder**: Tag every experiment with its `ladder_level` — **L1** (env, flags, threads), **L2** (graphs, bubbles, async scheduling, batching), **L3** (fusion, custom kernels, memory layout, comm-compute overlap), or **L4** (parallelism, PD disaggregation, quantization, prefix caching, speculative decoding, algorithm). Sweep L1 systematically once; lock L1 in `STATE.json` as soon as marginal gains fall inside `noise_floor`, then operate strictly on L2–L4.
-- **Clean-room isolation and memory hygiene**: When a step requires a **clean-room** context, spawn a fresh isolated subagent passing only the specified files/diff; if the runtime lacks subagents, stop and hand the human a copy-paste prompt with that exact minimal file list for a new session. Isolate every experiment on `exp/EXP-NNN`, tag compiler/graph caches per patch, record all outcomes (including failures) in `04_memory/results.csv` and `04_memory/DEAD_ENDS.md`, and merge into `champion` only after an audited pass.
+- **Calibrated phased floors**: Measure Day-1 baseline jitter (`sigma`) on cold-start runs to calibrate `noise_floor_pct` and `structural_gain_floor_pct` (zero hardcoded universal percentages). Enforce `structural_gain_floor_pct` in `STRUCTURAL`; drop to `noise_floor_pct` only when the human switches `phase` to `ENDGAME`.
+- **Immutable referee**: Keep evaluation scripts, accuracy gates, and `CONTRACT.md` read-only with automated integrity verification ([`references/workspace-blueprint.md`](references/workspace-blueprint.md), [`references/anti-cheat-audit.md`](references/anti-cheat-audit.md)). Pause for human approval before modifying any referee file.
+- **Physics over relative baseline**: Report every run by empirical Roofline *SoL* gap ratio, per-tier `device_duty_cycle`, and a 100% *4-bucket ledger* (compute, device wait/bubbles, non-core modules, *dark time*). Attribute *dark time* before tuning compute; when a ladder level stalls, explicitly declare the level exhausted and list remaining physical gaps instead of claiming "near-optimal".
+- **Top-bottleneck & L2-before-L3**: Target a Top-3 bottleneck (aggregating repeated micro-ops by stage/pattern) clearing the **active phase floor**. Clear *dark time* and L2 bubbles/syncs first while device duty cycle is low; escalate to L3 custom kernels once hardware stays busy and math/HBM bandwidth dominates.
+- **Ladder & phase progression**: Progress through `L1_SWEEP` -> `STRUCTURAL` -> `ENDGAME` -> `FREEZE` across **L1** (flags/env/threads), **L2** (graphs/bubbles/async/source surgery), **L3** (fusion/custom kernels/layout/overlap), and **L4** (parallelism/PD/quantization/prefix cache/speculative/paged batching). Sweep L1 once including **reverse ablation of vendor defaults**, log inversions in `LEDGER.md`, lock `L1`, and operate strictly on L2–L4 thereafter. Reserve ~20% of timed campaigns for `FREEZE`.
+- **Two-scalpel clean-room & live memory**: Enforce **clean-room** isolation strictly where bias kills quality — **Red-Team** (breaking stagnation) and **Auditor** (pre-merge audit). Isolate experiments on `exp/EXP-NNN` with patch-tagged caches; run exploratory *spikes* on throwaway `spike/<topic>` branches. Update `04_memory/LEDGER.md` live (Promotions, Dead Ends, Vendor Pitfalls).
 
 ## Workflow Branches
 
-### 1. Bootstrap the Workspace (Day 1)
+### 1. Bootstrap & L1 Sweep (`phase: L1_SWEEP`)
 
-Read [`references/workspace-blueprint.md`](references/workspace-blueprint.md) for directory layout, layered `AGENTS.md` templates, `STATE.json` watchdog schema, handoff cards, and Gate-1/Gate-2 harness mechanics.
+Read [`references/workspace-blueprint.md`](references/workspace-blueprint.md), [`references/system-surgery-playbook.md`](references/system-surgery-playbook.md) (Section 1), and [`references/anti-cheat-audit.md`](references/anti-cheat-audit.md) (Section 1, `[Day-1 Core]` probes only).
 
-1. Dissect scoring rules and constraints into `00_immutable/CONTRACT.md`: compute marginal score weight of latency vs. throughput and per-scenario weights, and confirm the exact legal edit boundary (inference engine source, model forward pass, custom heads, mixed precision) so optimization is not confined to launch flags.
-2. Probe hardware specs, workload fingerprint (length extremes, prefix reuse rate, concurrency, custom-head share), and Roofline *SoL* bounds into `HW_SPEC.md` and `01_grounding/WORKLOAD_PROFILE.md`.
-3. Build the deterministic harness: pre-run process cleanup, patch-tagged cache isolation, before/after noise gating on shared hosts, Gate-1 fast filter, Gate-2 full accuracy + benchmark + compliance suite, profiler digest script, and `STATE.json` updater accepting `ladder_level`.
-4. Run repeated cold-start `EXP-000_baseline` measurements to calibrate `noise_floor` and watchdog bounds, lock `00_immutable/` with an immutable baseline tag/checksum, and commit `champion`.
+1. Write consolidated `00_immutable/CONTRACT.md` (scoring weights, legal edit scope, startup/soak bounds, empirical Roofline, workload fingerprint).
+2. Build `run_exp.sh`, `eval.py` (`--tier fast|full`), `check_submit.py`, and separate-pass `prof_digest.py`; calibrate `EXP-000` into `STATE.json`, lock `00_immutable/`, and commit `champion`.
+3. Run one L1 sweep + vendor-default reverse ablation (log inversions in `LEDGER.md`, promote any winner via Gate-2 + Branch 5), then lock `L1` and set `phase: STRUCTURAL`.
 
-**Done when**: `CONTRACT.md` specifies scoring weights and legal edit scope, `EXP-000` reproduces cleanly from cold start, calibrated thresholds and *SoL* bounds live in `STATE.json`, and `00_immutable/` is locked and integrity-checked.
+**Done when**: `CONTRACT.md` and `STATE.json` hold calibrated values, `[Day-1 Core]` probes live inside locked `00_immutable/`, `EXP-000` reproduces cleanly, `champion` is committed, and `L1` is locked with `phase == STRUCTURAL`.
 
-### 2. Diagnose and Propose (Diagnostician -> Strategist)
+### 2. Diagnose & Propose
 
-Read `04_memory/STATE.json`, latest `prof_summary.md`, `01_grounding/WORKLOAD_PROFILE.md`, and `04_memory/DEAD_ENDS.md`.
+Read [`references/system-surgery-playbook.md`](references/system-surgery-playbook.md) (Sections 2–3) when targeting end-to-end serving or L4.
 
-1. Write `DIAGNOSIS.md` with the 4-line plain-language wall-clock breakdown (compute, device wait/bubbles, pre/post & network, *dark time* summing to 100%, free of opaque kernel jargon) plus the Top-3 physical gaps.
-2. Write 1–3 proposals in `PROPOSAL.md` (<=6 lines per card) passing the Top-bottleneck gate and respecting `locked_levels` in `STATE.json`. Each card states: `ladder_level`, target bottleneck ms and share, physical mechanism, expected end-to-end gain, falsification metric, and a **30-minute spike** whenever structural risk is high.
+1. In one clean two-pass sequence, first write the objective 4-bucket wall-clock breakdown + Top-3 gaps into `03_experiments/EXP-NNN/CARD.md` (if *dark time* is in Top-3 or above the active floor, instrument and re-diagnose before proposing compute edits).
+2. Append 1–3 proposals (<=6 lines each) clearing the active phase floor and L2-before-L3 priority.
 
-**Done when**: Every millisecond is attributed in `DIAGNOSIS.md`, every proposal in `PROPOSAL.md` clears the Top-bottleneck gate, and the human approves one concrete proposal or *spike*.
+**Done when**: breakdown sums to 100%, *dark time* is cleared or instrumented first, proposals pass the active gate, and the human approves one proposal or minimal timeboxed *spike* (~30 min).
 
-### 3. Break Stagnation (Clean-Room Red-Team)
+### 3. Break Stagnation (Clean-Room Red-Team + Optional Scout)
 
-Trigger when `STATE.json` raises `stagnation_alarm` (consecutive gains inside `noise_floor`, or L1 locked while `sol_gap_ratio` or device bubbles breach calibrated watchdog bounds).
+Trigger on `stagnation_alarm` (consecutive runs failing the active phase floor in `STRUCTURAL` or `ENDGAME`).
 
-1. Execute in a **clean-room** context (ideally a different model family if available) receiving only `CONTRACT.md`, `HW_SPEC.md`, `01_grounding/WORKLOAD_PROFILE.md`, the latest `DIAGNOSIS.md` / millisecond breakdown, and `DEAD_ENDS.md` (omit prior patch diffs and tuning logs).
-2. Pose the counterfactual architectural challenge ("assuming latency must drop dramatically or push the latency-throughput Pareto frontier without parameter tweaks, which 3 current assumptions must be overturned?"). Produce 3 paradigm-shifting L2–L4 alternatives, explicitly evaluating reverse ablation of vendor default flags, upstream/downstream boundary expansion, and external reconnaissance (recent upstream PRs/releases plus community performance benchmarks on the same hardware/model).
-3. Pair each alternative with a **30-minute spike** ranked by expected gain-to-verification-cost ratio so the human can validate headroom before committing to full engineering.
+1. Optionally scout the last 3 months of upstream PRs/issues and same-hardware community benchmarks (skip cleanly when offline).
+2. Dispatch clean-room **Red-Team** (`workspace-blueprint.md` template; different model family when available) with only `CONTRACT.md`, latest diagnosis, `LEDGER.md` (Dead Ends/Pitfalls), and optional Scout notes to produce 3 paradigm-shifting L2–L4 options with engineering obstacles and mock/ablation *spikes*.
+3. Execute approved *spike* on throwaway `spike/<topic>` (`run_exp.sh --spike`), record verdict, delete branch, and clear `stagnation_alarm`.
 
-**Done when**: At least one *spike* executes on target hardware and returns a clear go/no-go signal against `noise_floor`.
+**Done when**: at least one *spike* executes on target hardware and returns a clear go/no-go signal against the active phase floor, with `stagnation_alarm` cleared.
 
-### 4. Implement Patch or Custom Operator (Implementer)
+### 4. Implement (`L2 / L3 / L4`)
 
-For custom kernels or low-corpus/Ascend stacks, read [`references/operator-playbook.md`](references/operator-playbook.md) before writing code (and `ascend-vllm-tuning` cards if installed on Ascend/vLLM).
+Read [`references/system-surgery-playbook.md`](references/system-surgery-playbook.md) (L2/L4) or [`references/operator-playbook.md`](references/operator-playbook.md) (L3; attach `[L3 Custom Op]` probes and `01_grounding/API_CHEATSHEET.md` on demand, plus Paper Gate in `CARD.md`).
 
-1. Ground every non-standard API in local headers and a compiling reference kernel (`01_grounding/API_CHEATSHEET.md`).
-2. Implement the approved change on `exp/EXP-NNN` (in Factory mode). Explicit env-var kill-switches for A/B rollback are allowed, but when active the custom path must execute unconditionally and fail loudly on unsupported inputs (zero silent fallbacks).
-3. Run Gate-1 fast filter with explicit `ladder_level` and isolated cache tag (up to 2 repair iterations on failure); advance to Gate-2 only when Gate-1 beats `champion` beyond `noise_floor`.
-4. Archive `DIAGNOSIS.md`, `PROPOSAL.md`, `diff.patch`, `metrics.json`, and `prof_summary.md` under `03_experiments/EXP-NNN/`, and append rejected directions with hardware/framework root cause to `04_memory/DEAD_ENDS.md`.
+1. Implement on `exp/EXP-NNN` inside `02_submission/` (clean `patches/` or overlay modules, or `custom_ops/`; kill-switch locked ON during benchmarks; zero silent `try/except` fallbacks; documented deterministic dispatch thresholds allowed when both paths are verified).
+2. Run Gate-1 (max 2 fixes) -> Gate-2 (validates active phase floor). On rejection, revert and append root cause to `LEDGER.md` (Dead Ends / Vendor Pitfalls).
 
-**Done when**: Gate-2 passes all accuracy, latency/throughput, and compliance checks with complete artifacts archived, or the branch is reverted with root cause logged in `DEAD_ENDS.md`.
+**Done when**: Gate-2 passes accuracy, active-phase performance, and compliance checks with archived artifacts, or the branch is reverted with root cause logged in `LEDGER.md`.
 
-### 5. Clean-Room Audit and Submission Packaging (Auditor)
+### 5. Clean-Room Merge Audit
 
-Read [`references/anti-cheat-audit.md`](references/anti-cheat-audit.md) in a **clean-room** context receiving only `git diff champion` and `03_experiments/EXP-NNN/` benchmark/profiler logs.
+Read [`references/anti-cheat-audit.md`](references/anti-cheat-audit.md) (Sections 1–2) via clean-room **Auditor** (`workspace-blueprint.md` template) passing only `03_experiments/EXP-NNN/diff.patch` and logs. Record verdict + file/log evidence in `03_experiments/EXP-NNN/CARD.md`.
 
-1. Write `AUDIT.md` clearing every anti-cheat, generalization, and reproducibility check with explicit file/line or log evidence before merging `exp/EXP-NNN` into `champion`.
-2. Before final submission, verify cold-start reproducibility from a wiped state plus a sustained high-concurrency soak test (zero sporadic OOMs, hangs, or timeouts), and package organizer-aligned deliverables: decoupled upstream-ready patches (`02_submission/patches/`), causal ablation ledger (`EXPERIMENT_LOG.md`), negative knowledge (`DEAD_ENDS.md`), and reproducible vendor bug reports (`PITFALLS.md`).
+- **PASS**: merge into `champion`, update `STATE.json` (`champion` + reset `consecutive_stagnant_runs`), and append causal entry to `LEDGER.md` (Promotions).
+- **FAIL**: reject merge, revert, and append root cause to `LEDGER.md` (Dead Ends).
 
-**Done when**: Every audit check is explicitly cleared with evidence in `AUDIT.md` and `champion` passes cold-start and soak verification.
+**Done when**: `CARD.md` clears or rejects every audit check with evidence and `STATE.json` / `LEDGER.md` reflect the outcome.
+
+### 6. Final Freeze & Deliverables (`phase: FREEZE` — Campaign Mode)
+
+Switch `phase` to `FREEZE` (disables `stagnation_alarm`). Read [`references/anti-cheat-audit.md`](references/anti-cheat-audit.md) (Section 3).
+
+1. Attach/run `--mode soak` & `--mode perturb`, clean-env fresh-apply cold start (within startup timeout), and repeated `check_submit.py` (fix any surfaced defect via Branch 4 + 5 with 0%-gain stability fixes allowed).
+2. Deliver clean `02_submission/` + `04_memory/LEDGER.md` + `04_memory/results.csv`.
+
+**Done when**: fresh-apply, soak, perturbation, and compliance checks all pass 100% on frozen `champion` and all deliverables are verified.
