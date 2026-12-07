@@ -29,12 +29,14 @@ keepalive + remote stdin/stdout JSON worker loop):
      (`exec "echo probe1"` / `exec "echo probe2"`) and confirm the same
      `ssh_pid` and `remote_pid`.
 2. **Command & Multi-Line Script Execution**:
-   - Short commands: `exec "<cmd>"` (default timeout `600s`; raise `--timeout`
-     for long builds/evals).
+   - Short commands: `exec "<cmd>"` (default timeout `600s`; pass `--timeout 1500`
+     or higher for full multi-case benchmarks and long builds).
    - Multi-line bash/python scripts (avoids Windows PowerShell quoting/BOM/CRLF
      bugs): pipe via `exec --script-stdin --interpreter <bash|python3>` or pass
      `exec --script-file <local_path> --interpreter <bash|python3>` (auto-strips
-     UTF-8 BOM, normalizes CRLF→LF, and transports via Base64).
+     UTF-8 BOM, normalizes CRLF→LF, and transports via Base64). In Windows
+     PowerShell 5.1, always use single-quoted here-strings (`@' ... '@`) for bash
+     scripts so `$VAR` and `$(cmd)` are not expanded locally before transport.
 3. **File Synchronization**:
    - Upload single file (normalizing `.sh`/text to LF): `put <local> <remote> --lf`
    - Download single or batch files: `get <remote> <local>` or
@@ -52,8 +54,12 @@ keepalive + remote stdin/stdout JSON worker loop):
 Before downloading weights, installing packages, or launching training/serving:
 
 1. **Probe First**: Check disk mounts (`df -h`), `/dev/shm` size, cgroup RAM
-   limit (`memory.max` / `memory.limit_in_bytes`), NPU/accelerator topology
-   (`npu-smi info` / `nvidia-smi`), and actual CANN/Python runtime paths.
+   limit (`memory.max` / `memory.limit_in_bytes`), cgroup CPU quota
+   (`cpu.cfs_quota_us` / `cpu.cfs_period_us` — container `nproc` may report `1`
+   on multi-core quotas), NPU/accelerator topology (`npu-smi info` /
+   `nvidia-smi`), and actual CANN/Python runtime paths (vendor images often
+   place the ML stack under `/usr/local/python3.x/bin/python` rather than
+   `/usr/bin/python3`).
 2. **Data-Volume Cache Redirection**: Direct all weights, datasets, logs, and
    compiler/runtime caches (`VLLM_CACHE_ROOT`, `TRITON_CACHE_DIR`,
    `ASCEND_CACHE_PATH`, `TORCH_EXTENSIONS_DIR`, `ASCEND_PROCESS_LOG_PATH`,

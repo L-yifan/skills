@@ -11,7 +11,15 @@
 - **惰性模块钩子**：`spawn`/`fork` 架构下，API 主进程切勿提前导入会触发 NPU 初始化的模块；L2 补丁通过 `sys.meta_path`（`MetaPathFinder`）惰性注入，仅在 Worker 真正加载目标模块时挂载，并用 `print(..., flush=True)` 确认激活。
 - **非侵入 Overlay 与权限处理**：对 `vllm_ascend` 的源码级修改优先输出至独立 `PYTHONPATH` overlay 目录保持容器 rootfs 洁净；非 root 容器对系统自定义算子目录无写权限时，优先将编译/加载路径重定向至可写数据盘；基准评测期严禁在 `sitecustomize.py` 中用 `try/except` 静默回退至 `torch_npu` 原生算子（须显式报错退出，仅在显式关闭评测开关的生产容灾模式下允许记日志降级）。
 
-## 3. Ascend C 双构建路径与选型
+## 3. Triton-Ascend 轻量融合与 Ascend C 双构建路径
+
+### 3.1 优先评估 Triton-Ascend（访存受限融合快路径）
+对逐元素、归一化与门控残差等访存受限热点（如 FP32-in-register `RMSNorm + AdaLN + Gated Residual`），优先编写短小 Triton-Ascend 内核而非直接手写 C++ Ascend C（冷编译仅 ~1–3s 即可逼近 80%+ HBM 带宽）：
+- **落盘文件约束**：`@triton.jit` 内核必须定义在磁盘 `.py` 模块中，不可经 `python -` 标准输入执行（否则 `inspect.getsourcelines` 失败）。
+- **达芬奇 UB 分块防溢出**：AI Core 物理 UB 较小（如 192 KB），大 `BLOCK_M` 易报 `ub overflow`；对 `D≈2048` 行宽优先从 `BLOCK_M=2/4` 起扫，并将相邻“残差回写 + 下一次 Norm/AdaLN”合并入单核复用寄存器、省掉整趟 HBM 往返。
+- **杜绝伪广播膨胀**：若调制向量（如扩散模型时间步 `temb`）在序列维 `S` 上全同，严禁先 `.expand(S)` 物化再算逐层调制，须保持 `(1, 1, D)` 标量形态直接广播进融合核。
+
+### 3.2 Ascend C 双构建路径与选型
 
 | 路径 | 适用场景 | 核心机制 |
 |---|---|---|
