@@ -19,6 +19,7 @@
 | inference-opt | 硬件与框架无关的推理优化与自定义算子工作流（支持 Campaign 与 Standalone 双模式，含实测 Roofline SoL、Day-1 动态分阶段门槛、L1 反向消融与 L2/L4 系统手术、低语料算子门控、Red-Team/Auditor 双 Clean-Room 隔离、渐进式反作弊探针与 FREEZE 封板交付） | `npx skills add https://github.com/L-yifan/skills --skill inference-opt` |
 | ascend-container-ssh | 面向 Windows 宿主的远程昇腾 NPU / Linux 计算容器单连接持久 SSH 复用、免转义脚本/文件同步与共享宿主机噪声门控指南 | `npx skills add https://github.com/L-yifan/skills --skill ascend-container-ssh` |
 | learn | 从当前会话中提炼可复用的经验教训并固化为持久化规则、技能或指令（仅允许用户手动调用） | `npx skills add https://github.com/L-yifan/skills --skill learn` |
+| web-terminal-container | 面向仅提供浏览器 Web 终端（ttyd / xterm.js）且无原生 SSH 的远程计算容器，通过 ego-browser 直连 ttyd、基于哨兵脚本无损读取终端输出、管理后台长任务并用私有 Git 同步代码与日志 | `npx skills add https://github.com/L-yifan/skills --skill web-terminal-container` |
 
 
 > **注意**：自建技能中，技能源码存放在本仓库（如 deep-wiki、github 等）；外部技能（如下方表格中的技能）仅在 README 中引用，源码存放在其官方仓库。
@@ -194,7 +195,7 @@ npx skills find [query]
 
 ## 版本信息
 
-- **更新日期**: 2026-12-08
+- **更新日期**: 2026-12-09
 
 ## License
 
