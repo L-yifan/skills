@@ -114,6 +114,7 @@ npx skills add https://github.com/mattpocock/skills --skill setup-matt-pocock-sk
 |--------|------|------|----------|
 | interfaces（7 个前端界面技能） | 前端界面综合设计与审查：可访问性、布局、文案、排版、颜色、UI 精修 | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | `npx skills add jakubkrehel/skills` |
 | gemini-frontend-design | 面向特定简报设计与构建精致网站和 Web 应用，涵盖首屏形态、版式、色彩、排版、定制图像与动效 | [google-gemini/demolab](https://github.com/google-gemini/demolab) | `npx skills add google-gemini/demolab --skill gemini-frontend-design` |
+| nano-banana-parallax | 使用 Gemini Nano Banana 3 原生透明通道、Node.js + sharp RGBA 管线与 Playwright 像素对比度 QA 构建滚动驱动的 4K 多平面 2.5D 视差叙事网站 | [google-gemini/demolab](https://github.com/google-gemini/demolab) | `npx skills add google-gemini/demolab --skill nano-banana-parallax` |
 
 ## 图像生成与多媒体
 
